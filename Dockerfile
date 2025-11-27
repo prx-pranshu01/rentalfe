@@ -1,30 +1,28 @@
-# Use Node 20 LTS as base
-FROM node:20-alpine AS builder
+# --------- Build stage ---------
+FROM node:18-alpine AS builder
 
-# Set working directory
 WORKDIR /app
 
-# Install dependencies
+# Copy dependency files and install
 COPY package.json package-lock.json ./
 RUN npm ci
 
-# Copy all files
+# Copy all source code
 COPY . .
 
-# Build the project
+# Build Vite app (outputs to /app/dist)
 RUN npm run build
 
-# Production image with Nginx
-FROM nginx:alpine
+# --------- Nginx stage ---------
+FROM nginx:stable-alpine
 
-# Copy build output to nginx html folder
+# Copy built files from /app/dist to Nginx HTML folder
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Copy custom nginx config if you have (optional)
-# COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Optional: custom Nginx config for SPA routing
+# Make sure nginx.conf exists in the same folder as Dockerfile
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Expose port 80
 EXPOSE 80
 
-# Start Nginx
 CMD ["nginx", "-g", "daemon off;"]
